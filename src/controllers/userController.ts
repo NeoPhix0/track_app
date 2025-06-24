@@ -1,131 +1,115 @@
-import { Request, Response } from 'express';
-import { AppDataSource } from '../db';
-import { User } from '../entities/User';
-import { Order, OrderStatus } from '../entities/Order';
-import crypto from 'crypto';
+import { Request, Response } from "express";
+import bcrypt from "bcrypt";
+import jwt from "jsonwebtoken";
+import { UserService } from "../services/userService";
 
-export const createOrder = async (req: Request, res: Response) => {
-    const {
-        description,
-        p_wheight,
-        p_length,
-        p_width,
-        p_height,
-        price,
-        destination,
-        source,
-    } = req.body;
+export class UserController {
+  private userService;
+  constructor() {
+    this.userService = new UserService();
+  };
+
+  public register = async (req: Request, res: Response) => {
+    const { email, firstName, lastName, password, role } = req.body;
+    try {
+      const existingUser = await this.userService.findOneBy({ email });
+      if (existingUser)
+        return res.status(400).json({ message: "User already exists" });
+
+      const hashedPassword = await bcrypt.hash(password, 10);
+
+      await this.userService.create({
+        email,
+        firstName,
+        lastName,
+        password: hashedPassword,
+        role,
+      });
+
+      res.status(201).json({ message: "User registered successfully" });
+    } catch (error) {
+      console.error("Registration error:", error);
+      res.status(500).json({ message: "Internal server error" });
+    }
+  };
+
+  public login = async (req: Request, res: Response) => {
+    const { email, password } = req.body;
+    try {
+      const user = await this.userService.findOneBy({ email });
+
+      if (!user) return res.status(404).json({ message: "User not found" });
+
+      const isPasswordValid = await bcrypt.compare(password, user.password);
+
+      if (!isPasswordValid) return res.status(401).json({ message: "Invalid password" });
+
+      const token = jwt.sign(
+        { id: user.id, email: user.email, role: user.role },
+        process.env.JWT_SECRET as string,
+        { expiresIn: "1h" }
+      );
+
+      res.status(200).json({
+        message: "Login successful",
+        token,
+        user: {
+          id: user.id,
+          email: user.email,
+          firstName: user.firstName,
+          lastName: user.lastName,
+          role: user.role,
+        },
+      });
+    } catch (error) {
+      console.error("Login error: ", error);
+      res.status(500).json({ message: "Internal server error" });
+    }
+  };
+
+  public getUserProfile = async (req: Request, res: Response) => {
+    const userId = req.user?.id;
+    try {
+      if (typeof userId !== 'number' || !userId) {
+        return res.status(400).json({ message: "Invalid user ID" });
+      }
+
+      const user = await this.userService.findOneBy({ id: userId });
+      if (!user) return res.status(404).json({ message: "User not found" });
+
+      res.status(200).json(user);
+    } catch (error) {
+      console.error("Get user profile error: ", error);
+      res.status(500).json({ message: "Internal server error" });
+    }
+  }
+
+  /*
+  public updateCourierLocation = async (req: Request, res: Response) => {
+    const courierId = req.user?.id;
+    const { latitude, longitude } = req.body;
 
     try {
-        const merchantId = req.user?.id;
+      if (typeof courierId !== "number") {
+        return res.status(400).json({ message: "Invalid courier ID" });
+      }
 
-        if (!merchantId) {
-            return res.status(403).json({ message: 'Merchant ID missing from token' });
-        }
+      const courier = await this.userService.findOneBy({ id: courierId });
+      if (!courier) return res.status(404).json({ message: "Courier not found" });
 
-        const userRepo = AppDataSource.getRepository(User);
-        const orderRepo = AppDataSource.getRepository(Order);
+      courier.latitude = latitude;
+      courier.longitude = longitude;
 
-        const merchant = await userRepo.findOneBy({ id: merchantId });
-        if (!merchant) {
-            return res.status(404).json({ message: 'Merchant not found' });
-        }
+      await this.userService.update(courierId, {
+        latitude,
+        longitude,
+      });
 
-        let newOrder = orderRepo.create({
-            description,
-            p_wheight,
-            p_length,
-            p_width,
-            p_height,
-            price,
-            source,
-            destination,
-            merchant,
-        });
-
-        newOrder = await orderRepo.save(newOrder);
-
-        const hash = crypto.createHash('sha256').update(String(newOrder.id)).digest('hex');
-        newOrder.trackId = hash.slice(0, 6).toUpperCase();
-
-        await orderRepo.save(newOrder);
-
-        res.status(201).json({ message: 'Order registred successfully', trackId: newOrder.trackId });
+      res.status(200).json({ message: "Courier location updated successfully" });
     } catch (error) {
-        console.error('Order registration error: ', error);
-        res.status(500).json({ message: 'Internal server error' });
+      console.error("Courier location update error: ", error);
+      res.status(500).json({ message: "Internal server error" });
     }
-};
-
-export const updateOrderStatus = async (req: Request, res: Response) => {
-    const orderId = parseInt(req.params.id);
-    const { status } = req.body;
-
-    if (!Object.values(OrderStatus).includes(status)) {
-        return res.status(400).json({ message: 'Invalid status value' });
-    }
-
-    try {
-        const orderRepo = AppDataSource.getRepository(Order);
-        const order = await orderRepo.findOne({
-            where: {id: orderId },
-            relations: ['Courier'],
-        });
-
-        if (!order) {
-            return res.status(404).json({ message: 'Order not found' });
-        }
-
-        if (req.user?.role === 'Courier' && order.courier?.id !== req.user?.id) {
-            return res.status(403).json({ message: 'Not authorized to update this order' });
-        }
-
-        order.status = status;
-        await orderRepo.save(order);
-
-        return res.status(200).json({ message: 'Order status updated', order});
-    } catch (error) {
-        console.error('Error updating order status: ', error);
-        return res.status(500).json({ message: 'Internal server error' });
-    }
-};
-
-export const takeOrder = async (req: Request, res: Response) => {
-    try {
-        const orderId = parseInt(req.params.id);
-        const courierId = req.user?.id;
-
-        if (!courierId || isNaN(orderId)) {
-            return res.status(400).json({ message: 'Invalide identiant'});
-        }
-
-        const orderRepo = AppDataSource.getRepository(Order);
-        const userRepo = AppDataSource.getRepository(User);
-
-        const order = await orderRepo.findOneBy({ id: orderId });
-
-        if (!order) {
-            return res.status(404).json({ message: 'Order not found'});
-        }
-
-        if (order.courier) {
-            return res.status(409).json({ message: 'Order assigned'});
-        }
-
-        const courier = await userRepo.findOneBy({ id: courierId });
-
-        if (!courier) {
-            return res.status(404).json({ message: 'Courier not found' });
-        }
-
-        order.courier = courier;
-        order.status = OrderStatus.PICKED_UP;
-
-        await orderRepo.save(order);
-
-        return res.status(200).json({ message: 'Order assigned successfully'});
-    } catch (error) {
-        console.error(error);
-        return res.status(500).json({ message: 'Internal server error'});
-    }
+  }
+    */
 }

@@ -1,5 +1,5 @@
 import { AppDataSource } from "../db";
-import { Wilaya } from '../entities/Wilaya';
+import { Wilaya } from "../entities/Wilaya";
 
 const wilayas = [
   { code: 1, name: "Adrar" },
@@ -29,7 +29,7 @@ const wilayas = [
   { code: 25, name: "Constantine" },
   { code: 26, name: "Médéa" },
   { code: 27, name: "Mostaganem" },
-  { code: 28, name: "M\'Sila" },
+  { code: 28, name: "M'Sila" },
   { code: 29, name: "Mascara" },
   { code: 30, name: "Ouargla" },
   { code: 31, name: "Oran" },
@@ -58,27 +58,27 @@ const wilayas = [
   { code: 54, name: "In Guezzam" },
   { code: 55, name: "Touggourt" },
   { code: 56, name: "Djanet" },
-  { code: 57, name: "El M\'Ghair" },
-  { code: 58, name: "El Meniaa" }
+  { code: 57, name: "El M'Ghair" },
+  { code: 58, name: "El Meniaa" },
 ];
 
 async function seedWilayas() {
-    await AppDataSource.initialize();
-    const wilayaRepo = AppDataSource.getRepository(Wilaya);
+  await AppDataSource.initialize();
+  const wilayaRepo = AppDataSource.getRepository(Wilaya);
 
-    for (const { code, name } of wilayas) {
-        const exists = await wilayaRepo.findOneBy({ code });
-        if (!exists) {
-            const wilaya = wilayaRepo.create({ name, code });
-            await wilayaRepo.save(wilaya);
-        }
+  for (const { code, name } of wilayas) {
+    const exists = await wilayaRepo.findOneBy({ code });
+    if (!exists) {
+      const wilaya = wilayaRepo.create({ name, code });
+      await wilayaRepo.save(wilaya);
     }
+  }
 
-    console.log('Wilayas initialized successfully');
-    process.exit(0);
+  console.log("Wilayas initialized successfully");
+  process.exit(0);
 }
 
 seedWilayas().catch((error) => {
-    console.error('Failed to seed wilayas: ', error);
-    process.exit(1);
+  console.error("Failed to seed wilayas: ", error);
+  process.exit(1);
 });
