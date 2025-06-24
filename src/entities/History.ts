@@ -6,7 +6,7 @@ import {
   OneToOne,
   JoinColumn,
 } from "typeorm";
-import { Order, OrderStatus } from "./Order";
+import { Order } from "./Order";
 
 @Entity()
 export class History {
@@ -17,8 +17,13 @@ export class History {
   @JoinColumn({ name: "order_id" })
   order!: Order;
 
-  @Column({ type: "enum", enum: OrderStatus, name: "order_status" })
-  status!: OrderStatus;
+  @Column({
+    type: "enum",
+    enum: ["Pending", "Picked up", "In transit", "Delivred", "Cancelled"],
+    name: "order_status",
+    nullable: false,
+  })
+  status!: string;
 
   @Column({ type: "text", name: "action_description" })
   actionDescription!: string;
