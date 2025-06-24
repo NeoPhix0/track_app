@@ -21,8 +21,8 @@ export class PricingMatrixService {
 
   async findByCourierId(courierId: number) {
     return this.pricingMatrixRepo.find({
-        where: { courier: { id: courierId } },
-        relations: ['sourceWilaya', 'destinationWilaya'],
+      where: { courier: { id: courierId } },
+      relations: ["sourceWilaya", "destinationWilaya"],
     });
   }
 }

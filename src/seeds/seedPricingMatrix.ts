@@ -25,7 +25,8 @@ async function seedPricingMatrix() {
         const sourceWilaya = wilayas[i];
         const destinationWilaya = wilayas[j];
         const priceOptions = [1000, 900, 800, 700, 600, 500];
-        const price = priceOptions[Math.floor(Math.random() * priceOptions.length)];
+        const price =
+          priceOptions[Math.floor(Math.random() * priceOptions.length)];
         const duration = Math.floor(Math.random() * (5 - 3 + 1)) + 3; // Days
         const matrix = pricingMatrixRepo.create({
           courier,
@@ -43,6 +44,6 @@ async function seedPricingMatrix() {
 }
 
 seedPricingMatrix().catch((error) => {
-    console.error("Error seeding pricing matrix:", error);
-    process.exit(1);
+  console.error("Error seeding pricing matrix:", error);
+  process.exit(1);
 });

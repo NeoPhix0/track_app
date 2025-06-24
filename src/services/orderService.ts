@@ -11,10 +11,10 @@ export class OrderService {
 
   async findOneBy(params: Partial<Order>, options?: object) {
     if (options) {
-        return this.orderRepo.findOne({
-            where: params,
-            ...options,
-        });
+      return this.orderRepo.findOne({
+        where: params,
+        ...options,
+      });
     }
     return this.orderRepo.findOneBy(params);
   }

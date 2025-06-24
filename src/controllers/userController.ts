@@ -7,7 +7,7 @@ export class UserController {
   private userService;
   constructor() {
     this.userService = new UserService();
-  };
+  }
 
   public register = async (req: Request, res: Response) => {
     const { email, firstName, lastName, password, role } = req.body;
@@ -42,7 +42,8 @@ export class UserController {
 
       const isPasswordValid = await bcrypt.compare(password, user.password);
 
-      if (!isPasswordValid) return res.status(401).json({ message: "Invalid password" });
+      if (!isPasswordValid)
+        return res.status(401).json({ message: "Invalid password" });
 
       const token = jwt.sign(
         { id: user.id, email: user.email, role: user.role },
@@ -70,7 +71,7 @@ export class UserController {
   public getUserProfile = async (req: Request, res: Response) => {
     const userId = req.user?.id;
     try {
-      if (typeof userId !== 'number' || !userId) {
+      if (typeof userId !== "number" || !userId) {
         return res.status(400).json({ message: "Invalid user ID" });
       }
 
@@ -82,7 +83,7 @@ export class UserController {
       console.error("Get user profile error: ", error);
       res.status(500).json({ message: "Internal server error" });
     }
-  }
+  };
 
   /*
   public updateCourierLocation = async (req: Request, res: Response) => {

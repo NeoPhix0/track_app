@@ -33,7 +33,7 @@ router.post(
   userController.login
 );
 
-router.get('/profile', authMiddleware, userController.getUserProfile);
+router.get("/profile", authMiddleware, userController.getUserProfile);
 
 // router.patch("/courier/location", userController.updateCourierLocation);
 

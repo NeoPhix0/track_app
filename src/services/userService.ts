@@ -22,4 +22,4 @@ export class UserService {
   async update(id: number, params: QueryDeepPartialEntity<User>) {
     await this.userRepo.update(id, params);
   }
-};
+}

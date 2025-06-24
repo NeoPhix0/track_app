@@ -73,20 +73,24 @@ export class PricingMatrixController {
     const courierId = req.user?.id;
 
     try {
-        if (typeof courierId !== "number") {
-            return res.status(400).json({ message: "Invalid courier ID" });
-        }
+      if (typeof courierId !== "number") {
+        return res.status(400).json({ message: "Invalid courier ID" });
+      }
 
-        const matrices = await this.pricingMatrixService.findByCourierId(courierId);
+      const matrices = await this.pricingMatrixService.findByCourierId(
+        courierId
+      );
 
-        if (!matrices || matrices.length === 0) {
-            return res.status(404).json({ message: "No pricing matrices found for this courier" });
-        }
+      if (!matrices || matrices.length === 0) {
+        return res
+          .status(404)
+          .json({ message: "No pricing matrices found for this courier" });
+      }
 
-        return res.status(200).json(matrices);
+      return res.status(200).json(matrices);
     } catch (error) {
-        console.error(error);
-        return res.status(500).json({ message: "Internal server error" });
+      console.error(error);
+      return res.status(500).json({ message: "Internal server error" });
     }
-  }
+  };
 }

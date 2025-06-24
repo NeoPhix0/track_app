@@ -13,10 +13,10 @@ export class WilayaService {
     return this.wilayaRepo.findOneBy(params);
   }
 
-  async findAll(options?: { where?: Partial<Wilaya>, relations?: string[] }) {
+  async findAll(options?: { where?: Partial<Wilaya>; relations?: string[] }) {
     return this.wilayaRepo.find({
       where: options?.where,
-      relations: options?.relations
+      relations: options?.relations,
     });
   }
 
